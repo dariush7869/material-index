@@ -1,0 +1,117 @@
+name: Site quality checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Verify static links and accessibility references
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+          import subprocess
+          
+          root = Path.cwd()
+          errors = []
+          class Site(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = set()
+                  self.refs = []
+                  self.idrefs = []
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  id_ = a.get('id')
+                  if id_:
+                      if id_ in self.ids:
+                          errors.append('Duplicate id: ' + id_)
+                      self.ids.add(id_)
+                  for attr in ('src', 'href'):
+                      if a.get(attr):
+                          self.refs.append(a[attr])
+                  for attr in ('for', 'aria-controls', 'aria-labelledby', 'aria-describedby'):
+                      if a.get(attr):
+                          self.idrefs.extend(a[attr].split())
+                  if tag == 'dialog' and not (a.get('aria-label') or a.get('aria-labelledby')):
+                      errors.append('Unnamed dialog: ' + str(id_))
+                  if tag == 'img' and 'alt' not in a:
+                      errors.append('Image missing alt: ' + str(a.get('src')))
+          
+          page = root / 'index.html'
+          assert page.is_file(), 'Missing index.html'
+          site = Site()
+          site.feed(page.read_text(encoding='utf-8'))
+          for target in site.idrefs:
+              if target not in site.ids:
+                  errors.append('Missing ID target: ' + target)
+          for ref in site.refs:
+              url = urlsplit(ref)
+              if url.scheme or url.netloc:
+                  continue
+              if url.path and not (root / unquote(url.path)).is_file():
+                  errors.append('Missing local asset: ' + ref)
+              if not url.path and url.fragment and unquote(url.fragment) not in site.ids:
+                  errors.append('Missing anchor: ' + ref)
+          if errors:
+              raise SystemExit('\n'.join(errors))
+          print('Static HTML checks passed:', len(site.ids), 'IDs')
+          PY
+      - name: Catalog regression smoke tests (DOM stubs)
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const script = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
+          assert.ok(script, 'Expected inline catalog script');
+          const nodes = new Map();
+          function get(id) {
+            if (!nodes.has(id)) nodes.set(id, {
+              value: id === 'sort' ? 'featured' : '', innerHTML: '', textContent: '',
+              addEventListener() {}, setAttribute() {}, focus() {}
+            });
+            return nodes.get(id);
+          }
+          const context = vm.createContext({ document: { getElementById: get } });
+          vm.runInContext(script[1], context);
+          const run = s => vm.runInContext(s, context);
+          assert.ok(run('products.length > 0'));
+          assert.equal(get('result').textContent, run('products.length') + ' products shown');
+          run('category = "Tubular"; render()');
+          assert.ok(get('grid').innerHTML.includes('Seamless carbon steel tube'));
+          assert.ok(!get('grid').innerHTML.includes('Hot-rolled steel plate'));
+          run('category = categories[0]; render()');
+          get('search').value = 'stainless';
+          run('render()');
+          assert.equal(get('result').textContent, '1 product shown');
+          assert.ok(get('grid').innerHTML.includes('Stainless steel sheet'));
+          get('search').value = 'not-a-real-material';
+          run('render()');
+          assert.equal(get('result').textContent, '0 products shown');
+          assert.ok(get('grid').innerHTML.includes('No matching products'));
+          get('search').value = '';
+          get('sort').value = 'az';
+          run('render()');
+          assert.ok(get('grid').innerHTML.indexOf('Hot-rolled steel plate') < get('grid').innerHTML.indexOf('Wide-flange beam'));
+          run('toggle(products[0].id); savedOnly = true; render()');
+          assert.equal(String(get('savedCount').textContent), '1');
+          assert.equal(get('result').textContent, '1 product shortlisted');
+          run('toggle(products[0].id)');
+          assert.equal(String(get('savedCount').textContent), '0');
+          console.log('Catalog rendering, search, categories, sort and shortlist checks passed.');
+          JS
