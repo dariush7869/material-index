@@ -1,5 +1,9 @@
 # Material Index
 
+[![Site quality checks](https://github.com/dariush7869/material-index/actions/workflows/site-quality.yml/badge.svg)](https://github.com/dariush7869/material-index/actions/workflows/site-quality.yml)
+
+[Open the live demo](https://dariush7869.github.io/material-index/)
+
 An original industrial material catalog concept built with **HTML, CSS and vanilla JavaScript**. It demonstrates how a technical product range can be presented through an approachable, responsive web interface.
 
 ## Features
@@ -14,6 +18,10 @@ An original industrial material catalog concept built with **HTML, CSS and vanil
 ## Run locally
 
 Download or clone this repository, then open `index.html` in a modern browser. No installation or build process is required.
+
+## Quality checks
+
+[View automated test runs](https://github.com/dariush7869/material-index/actions/workflows/site-quality.yml). Each push and pull request checks static links, IDs, dialog accessible names, inline JavaScript execution, category filtering, search, sorting, and shortlist behavior. The catalog logic is exercised with DOM stubs; full browser interaction and assistive-technology testing are separate checks.
 
 ## Design notes
 
