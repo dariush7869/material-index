@@ -1,7 +1,46 @@
 import { useLayoutEffect, useRef } from 'react'
-import { categories } from './catalog.js'
+import type { RefObject } from 'react'
+import { categories, isSortOrder } from './catalog.ts'
+import type { Category, Product, ProductId, SortOrder } from './catalog.ts'
 
-export function Header({ savedCount, savedOnly, onToggle, shortlistRef }) {
+interface HeaderProps {
+  savedCount: number
+  savedOnly: boolean
+  onToggle: () => void
+  shortlistRef: RefObject<HTMLButtonElement | null>
+}
+
+interface CatalogControlsProps {
+  query: string
+  sort: SortOrder
+  category: Category
+  onQuery: (query: string) => void
+  onSort: (sort: SortOrder) => void
+  onCategory: (category: Category) => void
+  searchRef: RefObject<HTMLInputElement | null>
+}
+
+interface ProductCardProps {
+  product: Product
+  isSaved: boolean
+  onView: (product: Product, trigger: HTMLButtonElement) => void
+  onToggleSave: (id: ProductId) => void
+}
+
+interface EmptyCatalogProps {
+  savedOnly: boolean
+  savedCount: number
+  onReset: () => void
+}
+
+interface ProductDialogProps {
+  product: Product | null
+  isSaved: boolean
+  onToggleSave: (id: ProductId) => void
+  onClose: () => void
+}
+
+export function Header({ savedCount, savedOnly, onToggle, shortlistRef }: HeaderProps) {
   return (
     <header className="top">
       <div className="shell">
@@ -39,7 +78,7 @@ export function Hero() {
   )
 }
 
-export function CatalogControls({ query, sort, category, onQuery, onSort, onCategory, searchRef }) {
+export function CatalogControls({ query, sort, category, onQuery, onSort, onCategory, searchRef }: CatalogControlsProps) {
   return (
     <>
       <div className="controls">
@@ -50,7 +89,7 @@ export function CatalogControls({ query, sort, category, onQuery, onSort, onCate
         </label>
         <label>
           <span className="sr">Sort products</span>
-          <select id="sort" value={sort} onChange={event => onSort(event.target.value)}>
+          <select id="sort" value={sort} onChange={event => { const value = event.currentTarget.value; if (isSortOrder(value)) onSort(value) }}>
             <option value="featured">Featured order</option>
             <option value="az">Name: A to Z</option>
             <option value="za">Name: Z to A</option>
@@ -68,7 +107,7 @@ export function CatalogControls({ query, sort, category, onQuery, onSort, onCate
   )
 }
 
-export function ProductCard({ product, isSaved, onView, onToggleSave }) {
+export function ProductCard({ product, isSaved, onView, onToggleSave }: ProductCardProps) {
   const { id, name, type, shape, desc, form } = product
   return (
     <article className="card">
@@ -92,7 +131,7 @@ export function ProductCard({ product, isSaved, onView, onToggleSave }) {
   )
 }
 
-export function EmptyCatalog({ savedOnly, savedCount, onReset }) {
+export function EmptyCatalog({ savedOnly, savedCount, onReset }: EmptyCatalogProps) {
   const emptyShortlist = savedOnly && savedCount === 0
   return (
     <div className="empty">
@@ -103,18 +142,18 @@ export function EmptyCatalog({ savedOnly, savedCount, onReset }) {
   )
 }
 
-export function ProductDialog({ product, isSaved, onToggleSave, onClose }) {
-  const dialogRef = useRef(null)
-  const closeRef = useRef(null)
+export function ProductDialog({ product, isSaved, onToggleSave, onClose }: ProductDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     const dialog = dialogRef.current
-    if (product && !dialog.open) {
+    if (product && dialog && !dialog.open) {
       dialog.showModal()
-      closeRef.current.focus()
+      closeRef.current?.focus()
     }
   }, [product])
 
-  const close = () => dialogRef.current.close()
+  const close = () => dialogRef.current?.close()
   return (
     <dialog ref={dialogRef} id="modal" aria-labelledby="modal-title" onClose={onClose} onClick={event => { if (event.target === dialogRef.current) close() }}>
       <div className="dialog-inner">
@@ -127,11 +166,11 @@ export function ProductDialog({ product, isSaved, onToggleSave, onClose }) {
         </div>
         <p id="modal-desc">{product?.desc}</p>
         <dl id="modal-facts" className="facts">
-          {product && [
+          {product && ([
             ['Category', product.type],
             ['Form', product.form],
             ['Material family', product.material]
-          ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          ] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
         <p className="small">Illustrative product profile. Confirm actual grades, standards, dimensions and certifications with the supplier before purchase.</p>
         <button className="details" id="modal-save" type="button" aria-pressed={isSaved} onClick={() => { if (product) onToggleSave(product.id) }}>

@@ -1,19 +1,20 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { categories, selectProducts, toggleSaved } from './catalog.js'
-import { Header, Hero, CatalogControls, ProductCard, ProductDialog, EmptyCatalog, Footer } from './components.jsx'
+import type { Category, Product, ProductId, SortOrder } from './catalog.ts'
+import { categories, selectProducts, toggleSaved } from './catalog.ts'
+import { Header, Hero, CatalogControls, ProductCard, ProductDialog, EmptyCatalog, Footer } from './components.tsx'
 
 export default function App() {
   // React state is the single source of truth. The UI derives from these values.
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState(categories[0])
-  const [sort, setSort] = useState('featured')
-  const [saved, setSaved] = useState(() => new Set())
+  const [category, setCategory] = useState<Category>(categories[0])
+  const [sort, setSort] = useState<SortOrder>('featured')
+  const [saved, setSaved] = useState<Set<ProductId>>(() => new Set())
   const [savedOnly, setSavedOnly] = useState(false)
-  const [activeProduct, setActiveProduct] = useState(null)
+  const [activeProduct, setActiveProduct] = useState<Product | null>(null)
 
-  const searchRef = useRef(null)
-  const shortlistRef = useRef(null)
-  const dialogTriggerRef = useRef(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const shortlistRef = useRef<HTMLButtonElement>(null)
+  const dialogTriggerRef = useRef<HTMLButtonElement>(null)
   const restoreFocusRef = useRef(false)
   const focusShortlistRef = useRef(false)
 
@@ -24,18 +25,18 @@ export default function App() {
   useLayoutEffect(() => {
     if (focusShortlistRef.current) {
       focusShortlistRef.current = false
-      shortlistRef.current.focus()
+      shortlistRef.current?.focus()
     }
     if (!activeProduct && restoreFocusRef.current) {
       restoreFocusRef.current = false
       const trigger = dialogTriggerRef.current
       if (trigger?.isConnected) trigger.focus()
-      else shortlistRef.current.focus()
+      else shortlistRef.current?.focus()
       dialogTriggerRef.current = null
     }
   }, [saved, activeProduct])
 
-  function saveProduct(id) {
+  function saveProduct(id: ProductId) {
     if (!activeProduct && savedOnly && saved.has(id)) focusShortlistRef.current = true
     setSaved(previous => toggleSaved(previous, id))
   }
@@ -51,10 +52,10 @@ export default function App() {
     setSavedOnly(false)
     setQuery('')
     setSort('featured')
-    searchRef.current.focus()
+    searchRef.current?.focus()
   }
 
-  function openProduct(product, trigger) {
+  function openProduct(product: Product, trigger: HTMLButtonElement) {
     dialogTriggerRef.current = trigger
     setActiveProduct(product)
   }
