@@ -1,0 +1,27 @@
+name: React migration checks
+on:
+  push:
+    branches: [feature/react-migration]
+    paths: ['react/**', '.github/workflows/react-quality.yml']
+  pull_request:
+    paths: ['react/**', '.github/workflows/react-quality.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: react
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: react/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
