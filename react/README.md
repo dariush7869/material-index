@@ -1,16 +1,16 @@
-# Material Index — React migration
+# Material Index — React
 
-This first migration stage keeps the original static Material Index and its live GitHub Pages deployment intact. The React catalog runs separately in this folder for development and review. It uses the same original CSS visual system, product data, and behaviors, without a new backend or production dependency. Two accessibility corrections adjust the save button accessible names to include the visible label and darken the product code in the dialog.
+The React catalog in this folder uses the same original CSS visual system, product data, and behaviors, without a new backend. Two accessibility corrections adjust the save button accessible names to include the visible label and darken the product code in the dialog.
 
 ## Run the React version
 
 From this folder (Node.js 22.12+ or 24 recommended):
 
-```sh
+~~~sh
 npm ci
 npm test
 npm run dev
-```
+~~~
 
 Open the local URL printed by Vite. Run `npm run build` for the production bundle, and `npm run preview` to test it.
 
@@ -33,4 +33,6 @@ Open the local URL printed by Vite. Run `npm run build` for the production bundl
 
 Shortlist is in memory for the current page session, matching the original demo. All material profiles are illustrative. No private client data is provided.
 
-The original root `index.html` remains the current published demo. A future release can switch GitHub Pages to a Vite-built deployment after review. This migration was prepared with AI assistance.
+## Publishing
+
+The [build and deploy workflow](../.github/workflows/deploy-pages.yml) runs a clean install, tests and the Vite build for pull requests and main updates. Only main can publish the generated `dist/` artifact to [Material Index on GitHub Pages](https://dariush7869.github.io/material-index/). The original root `index.html` remains a static fallback. This migration was prepared with AI assistance.
